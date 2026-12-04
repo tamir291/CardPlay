@@ -6,5 +6,15 @@ On Linux or Raspberry Pi, attach the Cardputer, locate it with `ls -l /dev/seria
 
 The included binary is the application for the existing OTA partition layout. It is not a complete flash image.
 
-For SSH, open the menu with Opt+Del and press 4. Enter a hostname (including a .local name) or IPv4 address and username. Compare the first-use SHA256 fingerprint with the server host key before confirming. Enter your SSH password. The most recent hostname, username, and host key are saved. The password stays in memory only for authentication. The destination must already run an SSH server. USB Ethernet support is pending.
+For SSH, open the menu with Opt+Del and press 4. Enter a hostname (including a `.local` name) or IPv4 address and username. Compare the first-use SHA256 fingerprint with the server host key before confirming. Enter your SSH password. The most recent hostname, username, and host key are saved. The password stays in memory only for authentication.
+
+## Verify the connection
+
+- **Linux or Raspberry Pi over USB.** Reconnect the ADV after provisioning the host and confirm that a `login:` prompt appears. Sign in and run `hostname`. If the screen stays on `USB | waiting for login`, resolve the stable `/dev/serial/by-id/` link with `readlink -f`, then check `systemctl status serial-getty@ttyACM0.service`, substituting the resulting device name.
+- **Linux or Raspberry Pi over Wi-Fi.** The host needs an active SSH server. Compare the fingerprint with `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`, or use the corresponding `.pub` file for the key algorithm shown by the client. After login, run `hostname` and `ip -br address`.
+- **Windows over Wi-Fi.** Enable [OpenSSH Server](https://learn.microsoft.com/en-us/windows-server/administration/openssh/openssh_install_firstuse) and confirm that the account can sign in. Use `ssh-keygen -lf C:\ProgramData\ssh\ssh_host_ed25519_key.pub` on the host to compare the fingerprint. Run `hostname` and `ipconfig` in the ADV session. Windows USB serial enumeration alone does not provide a login service.
+
+## USB Ethernet
+
+USB Ethernet is pending. Identify the adapter by chipset and `VID:PID` before selecting a driver. The current Arduino build uses ESP-IDF 4.4.7. Espressif's [ECM host component](https://github.com/espressif/esp-iot-solution/blob/master/components/usb/iot_usbh_ecm/idf_component.yml) requires ESP-IDF 5.2 or newer. The wired transport needs DHCP or a configured IP and must reach the same SSH client over that interface. Validate it with Wi-Fi off so the bench test confirms traffic crossed the adapter.
 

@@ -16,5 +16,5 @@ For SSH, open the menu with Opt+Del and press 4. Enter a hostname (including a `
 
 ## USB Ethernet
 
-USB Ethernet is pending. Identify the adapter by chipset and `VID:PID` before selecting a driver. The current Arduino build uses ESP-IDF 4.4.7. Espressif's [ECM host component](https://github.com/espressif/esp-iot-solution/blob/master/components/usb/iot_usbh_ecm/idf_component.yml) requires ESP-IDF 5.2 or newer. The wired transport needs DHCP or a configured IP and must reach the same SSH client over that interface. Validate it with Wi-Fi off so the bench test confirms traffic crossed the adapter.
+USB Ethernet is pending. Identify the adapter by chipset and `VID:PID` before selecting a driver. The flashed build uses ESP-IDF 4.4.7. The `sbc-console-idf54` build target compiles the existing console with Arduino 3.2.1 and ESP-IDF 5.4.2, which meets the SDK requirement for Espressif's [ECM host component](https://github.com/espressif/esp-iot-solution/blob/master/components/usb/iot_usbh_ecm/idf_component.yml). The wired transport needs DHCP or a configured IP and must reach the same SSH client over that interface. Validate it with Wi-Fi off so the bench test confirms traffic crossed the adapter.
 

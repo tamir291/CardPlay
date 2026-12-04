@@ -6,4 +6,5 @@ On Linux or Raspberry Pi, attach the Cardputer, locate it with `ls -l /dev/seria
 
 The included binary is the application for the existing OTA partition layout. It is not a complete flash image.
 
-Wi-Fi currently provides address discovery. A native SSH client and USB Ethernet support are pending.
+For SSH, open the menu with Opt+Del and press 4. Enter a hostname (including a .local name) or IPv4 address and username. Compare the first-use SHA256 fingerprint with the server host key before confirming. Enter your SSH password. The most recent hostname, username, and host key are saved. The password stays in memory only for authentication. The destination must already run an SSH server. USB Ethernet support is pending.
+

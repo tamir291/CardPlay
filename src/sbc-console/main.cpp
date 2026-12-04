@@ -1,6 +1,7 @@
 #include "device.h"
 #include "terminal.h"
 #include "lan.h"
+#include "network_shell.h"
 #include <cctype>
 
 namespace {
@@ -15,6 +16,7 @@ constexpr unsigned baud[]={9600,57600,115200,1500000};
 int baudIndex=2;
 bool menu=true, useUsb=true, usbConnected=false;
 bool usbOutputSeen=false;
+bool useNetwork=false;
 uint32_t lastDraw=0;
 
 void drawMenu() {
@@ -28,7 +30,7 @@ void drawMenu() {
     lcd.setCursor(13,69);lcd.printf("2  UART 3.3V   %lu baud",static_cast<unsigned long>(baud[baudIndex]));
     lcd.setCursor(31,82);lcd.print("TX G13  RX G15  + GND");
     lcd.fillRoundRect(6,97,228,19,4,panel);
-    lcd.setCursor(13,103);lcd.print("3  Find IPs on saved Wi-Fi");
+    lcd.setCursor(13,103);lcd.print("3  Find IPs     4  Wi-Fi SSH");
     lcd.setTextColor(accent);lcd.setCursor(8,124);lcd.print("B baud rate   Q return to OTA");
 }
 void drawTerminal() {
@@ -36,7 +38,8 @@ void drawTerminal() {
     frame.fillRect(0,0,240,banner,panel);
     frame.fillRect(0,120,240,15,panel);
     frame.setTextColor(accent);frame.setCursor(4,4);
-    if(useUsb) {
+    if(useNetwork)frame.print("Wi-Fi | SSH terminal");
+    else if(useUsb) {
         if(!usbConnected)frame.print("USB | connect to Linux or Pi");
         else if(!usbOutputSeen)frame.print("USB | waiting for login");
         else frame.print("USB | serial console");
@@ -59,11 +62,16 @@ void drawTerminal() {
     terminal.dirty=false;
 }
 void openPort(bool usb) {
-    terminal.reset(); menu=false; useUsb=usb;
+    terminal.reset(); menu=false; useUsb=usb; useNetwork=false;
     usbOutputSeen=false;
     if(!usb){Serial1.setRxBufferSize(8192);Serial1.begin(baud[baudIndex],SERIAL_8N1,15,13);}
     usbConnected=HWCDC::isPlugged();
     drawTerminal();
+}
+Stream &activePort() {
+    if(useNetwork)return networkShell();
+    if(useUsb)return Serial;
+    return Serial1;
 }
 void handleKey() {
     auto &kb=M5Cardputer.Keyboard;
@@ -73,12 +81,18 @@ void handleKey() {
     if(menu) {
         if(ch=='1'||ch=='2')openPort(ch=='1');
         else if(ch=='3'){openLanDiscovery();drawMenu();}
+        else if(ch=='4'){
+            if(openNetworkShell()){
+                terminal.reset();menu=false;useNetwork=true;useUsb=false;drawTerminal();
+            }else drawMenu();
+        }
         else if(ch=='b'||ch=='B'){baudIndex=(baudIndex+1)%4;drawMenu();}
         else if(ch=='q'||ch=='Q')ESP.restart();
         return;
     }
     if(key.opt&&(key.backspace||key.del||key.esc)){
-        if(!useUsb)Serial1.end();
+        if(useNetwork)closeNetworkShell();
+        else if(!useUsb)Serial1.end();
         menu=true;
         drawMenu();
         return;
@@ -88,7 +102,7 @@ void handleKey() {
         return;
     }
     if(useUsb&&!usbConnected)return;
-    Stream &port=useUsb?static_cast<Stream&>(Serial):static_cast<Stream&>(Serial1);
+    Stream &port=activePort();
     char arrow=key.up?'A':key.down?'B':key.right?'C':key.left?'D':0;
     if(key.fn&&kb.isKeyPressed('i')) {
         port.print("tr -d '\\000' </proc/device-tree/model; echo; hostname -I");
@@ -130,12 +144,17 @@ void loop() {
             bool plugged=HWCDC::isPlugged();
             if(usbConnected!=plugged){usbConnected=plugged;usbOutputSeen=false;terminal.dirty=true;}
         }
-        Stream &port=useUsb?static_cast<Stream&>(Serial):static_cast<Stream&>(Serial1);
+        Stream &port=activePort();
         for(int i=0;i<2048&&port.available();++i) {
             int byte=port.read();
             if(byte>=0){usbOutputSeen=true;terminal.feed(byte);}
         }
         if(terminal.dirty&&millis()-lastDraw>=40){lastDraw=millis();drawTerminal();}
+        if(useNetwork&&!networkShellOpen()){
+            closeNetworkShell();
+            menu=true;
+            drawMenu();
+        }
     }
     delay(2);
 }

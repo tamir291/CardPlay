@@ -16,5 +16,9 @@ For SSH, open the menu with Opt+Del and press 4. Enter a hostname (including a `
 
 ## USB Ethernet
 
-USB Ethernet is pending. Identify the adapter by chipset and `VID:PID` before selecting a driver. The flashed build uses ESP-IDF 4.4.7. The `sbc-console-idf54` build target compiles the existing console with Arduino 3.2.1 and ESP-IDF 5.4.2, which meets the SDK requirement for Espressif's [ECM host component](https://github.com/espressif/esp-iot-solution/blob/master/components/usb/iot_usbh_ecm/idf_component.yml). The wired transport needs DHCP or a configured IP and must reach the same SSH client over that interface. Validate it with Wi-Fi off so the bench test confirms traffic crossed the adapter.
+Build the experimental `sbc-console-usb-ethernet` target to try a CDC-ECM adapter on an Ethernet network with DHCP. Open the menu with Opt+Del and press 5 for SSH by IPv4 over the adapter. The ADV switches its USB port to host mode and turns off Wi-Fi. Press Q in the menu to return to the OTA launcher and restore the usual USB mode. This build has passed compilation and linking. Adapter enumeration, DHCP, and SSH over the cable still need a hardware test. Other USB Ethernet classes, such as NCM and RNDIS, need their own drivers.
+
+## rpiB setup
+
+Run `sudo sh tools/setup-rpib.sh` on the Pi at `10.0.12.138`. This registers the ADV for USB login prompts and enables a timer that advertises the Pi's current IPv4 address in the Bluetooth alias `rpiB <IP>`. The script starts the services immediately without rebooting.
 

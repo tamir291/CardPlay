@@ -2,6 +2,7 @@
 #include "terminal.h"
 #include "lan.h"
 #include "network_shell.h"
+#include "usb_ethernet.h"
 #include <cctype>
 
 namespace {
@@ -20,6 +21,13 @@ bool useNetwork=false;
 uint32_t lastDraw=0;
 
 void drawMenu() {
+#ifdef CARDPUTER_USB_ETHERNET
+    if(usbEthernetSelected()) {
+        screen("USB Ethernet");
+        lcd.println("5  Reconnect SSH\nQ  Restart into OTA");
+        return;
+    }
+#endif
     lcd.fillScreen(background);
     lcd.setTextSize(2);lcd.setTextColor(accent);lcd.setCursor(8,7);lcd.print("SBC Console");
     lcd.setTextSize(1);
@@ -31,7 +39,12 @@ void drawMenu() {
     lcd.setCursor(31,82);lcd.print("TX G13  RX G15  + GND");
     lcd.fillRoundRect(6,97,228,19,4,panel);
     lcd.setCursor(13,103);lcd.print("3  Find IPs     4  Wi-Fi SSH");
-    lcd.setTextColor(accent);lcd.setCursor(8,124);lcd.print("B baud rate   Q return to OTA");
+    lcd.setTextColor(accent);lcd.setCursor(8,124);
+#ifdef CARDPUTER_USB_ETHERNET
+    lcd.print("5 USB Ethernet  B baud  Q OTA");
+#else
+    lcd.print("B baud rate   Q return to OTA");
+#endif
 }
 void drawTerminal() {
     frame.fillSprite(background);
@@ -73,19 +86,24 @@ Stream &activePort() {
     if(useUsb)return Serial;
     return Serial1;
 }
+void startSsh(bool wired) {
+    if(openNetworkShell(wired)) {
+        terminal.reset();menu=false;useNetwork=true;useUsb=false;drawTerminal();
+    } else drawMenu();
+}
 void handleKey() {
     auto &kb=M5Cardputer.Keyboard;
     if(!kb.isChange()||!kb.isPressed())return;
     const auto &key=kb.keysState();
     char ch=key.word.empty()?0:key.word.front();
     if(menu) {
+#ifdef CARDPUTER_USB_ETHERNET
+        if(ch=='5'){startSsh(true);return;}
+        if(usbEthernetSelected()&&ch!='q'&&ch!='Q')return;
+#endif
         if(ch=='1'||ch=='2')openPort(ch=='1');
         else if(ch=='3'){openLanDiscovery();drawMenu();}
-        else if(ch=='4'){
-            if(openNetworkShell()){
-                terminal.reset();menu=false;useNetwork=true;useUsb=false;drawTerminal();
-            }else drawMenu();
-        }
+        else if(ch=='4')startSsh(false);
         else if(ch=='b'||ch=='B'){baudIndex=(baudIndex+1)%4;drawMenu();}
         else if(ch=='q'||ch=='Q')ESP.restart();
         return;

@@ -1,6 +1,7 @@
 #include "device.h"
 #include "network_shell.h"
 #include "ota_wifi_profile.h"
+#include "usb_ethernet.h"
 #include <ESPmDNS.h>
 #include <WiFi.h>
 #include <libssh_esp32.h>
@@ -90,7 +91,7 @@ void closeNetworkShell() {
     session = nullptr;
 }
 
-bool openNetworkShell() {
+bool openNetworkShell(bool wired) {
     Preferences saved;
     if (!saved.begin("console-ssh", false)) return fail("Cannot open SSH settings.");
     char host[64]{}, user[48]{}, password[96]{};
@@ -98,19 +99,27 @@ bool openNetworkShell() {
     saved.getString("user").toCharArray(user, sizeof(user));
     if (!entry("SSH host or IP", host, sizeof(host)) || !entry("SSH username", user, sizeof(user))) return false;
 
-    auto profile = otaWifi::savedNetwork();
-    if (!profile.ssid[0]) return fail("Save Wi-Fi in the OTA menu.");
-    screen("Connecting Wi-Fi");
-    if (WiFi.status() != WL_CONNECTED) {
-        WiFi.persistent(false);
-        WiFi.mode(WIFI_STA);
-        WiFi.begin(profile.ssid, profile.password);
-        for (uint32_t start = millis(); WiFi.status() != WL_CONNECTED && millis() - start < 10000;) delay(25);
+    if (wired) {
+#ifdef CARDPUTER_USB_ETHERNET
+        if (!connectUsbEthernet()) return fail("No USB Ethernet IPv4 address.");
+#else
+        return false;
+#endif
+    } else {
+        auto profile = otaWifi::savedNetwork();
+        if (!profile.ssid[0]) return fail("Save Wi-Fi in the OTA menu.");
+        screen("Connecting Wi-Fi");
+        if (WiFi.status() != WL_CONNECTED) {
+            WiFi.persistent(false);
+            WiFi.mode(WIFI_STA);
+            WiFi.begin(profile.ssid, profile.password);
+            for (uint32_t start = millis(); WiFi.status() != WL_CONNECTED && millis() - start < 10000;) delay(25);
+        }
+        if (WiFi.status() != WL_CONNECTED) return fail("Wi-Fi connection failed.");
     }
-    if (WiFi.status() != WL_CONNECTED) return fail("Wi-Fi connection failed.");
 
     String endpoint(host);
-    if (endpoint.endsWith(".local") && MDNS.begin("cardputer-console")) {
+    if (!wired && endpoint.endsWith(".local") && MDNS.begin("cardputer-console")) {
         IPAddress ip = MDNS.queryHost(endpoint.substring(0, endpoint.length() - 6), 3000);
         if (ip) endpoint = ip.toString();
         MDNS.end();

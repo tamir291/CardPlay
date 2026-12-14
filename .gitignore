@@ -1,1 +1,18 @@
+
+# Local secrets and build outputs
+src/pair.h
+SD/cardplay.txt
+SD/*.bin
+*.bin
+*.elf
+recovery/
 .pio/
+vendor/
+__pycache__/
+*.log
+old.*
+pip.log
+steam.log
+ir/db.zip
+
+/display_key.h

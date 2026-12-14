@@ -1,24 +1,63 @@
-# Cardputer ADV console
+# CardPlay 6 · Cardputer ADV и CYD
 
-Build with PlatformIO using `pio run -e sbc-console`. The app-only image starts in the USB terminal. Use Opt+Del to open the menu for UART or Wi-Fi address discovery. Wi-Fi discovery uses the network saved by the OTA launcher.
+В текущем Launcher две записи CardPlay-v2. Обновлена последняя, четвёртая в общем списке (`cardpl`). Она выбрана для автозапуска. Для ручного запуска нажми **4** во время заставки Launcher. Первая запись (`cardp2`) и старый установщик v2 на карте не поддерживают CYD.
 
-On Linux or Raspberry Pi, attach the Cardputer, locate it with `ls -l /dev/serial/by-id/` and run `sudo sh tools/enable-pi-console.sh /dev/serial/by-id/DEVICE` once. The host supplies the login prompt and checks the account credentials. After logging in on a Pi, Fn+I fills the command line with a model and IP query. Press Enter to run it.
+## Как вывести видео на ESP32-2432S028
 
-The included binary is the application for the existing OTA partition layout. It is not a complete flash image.
+1. Запусти станцию на ПК и CardPlay 6 на ADV. Подай питание на CYD. Платы автоматически установят отдельное соединение WPA2. Пароль домашней сети на CYD вводить не нужно.
+2. Когда на CYD появится **ADV connected**, нажми **Opt** на ADV. Выбери Game, Desktop или Steam Big Picture клавишами A/D в верхней строке. Нажми **V**. Ещё один способ — выбери строку **CYD Connect** и нажми Enter.
+3. CYD показывает видео на всей панели 320×240. ADV остаётся клавиатурой и воспроизводит звук при включении Audio. Чтобы вернуть изображение на ADV, снова нажми **Opt**, затем **V**. Кнопка BOOT на работающем CYD поворачивает изображение на 180°.
 
-For SSH, open the menu with Opt+Del and press 4. Enter a hostname (including a `.local` name) or IPv4 address and username. Compare the first-use SHA256 fingerprint with the server host key before confirming. Enter your SSH password. The most recent hostname, username, and host key are saved. The password stays in memory only for authentication.
+Для смены формата нажми **Opt**, отпусти и нажми **F**. Формат запоминается отдельно для каждого режима до перезагрузки ADV.
 
-## Verify the connection
+- **Crop** сохраняет пропорции, обрезая края по центру. В Game выбран по умолчанию. При исходнике 16∶9 за пределами экрана останется по 12,5 % ширины с каждой стороны.
+- **Full** помещает весь кадр в 320×240, сжимая широкое изображение по горизонтали. Это начальный вариант для Desktop и Steam, чтобы остались видны меню и панель задач.
 
-- **Linux or Raspberry Pi over USB.** Reconnect the ADV after provisioning the host and confirm that a `login:` prompt appears. Sign in and run `hostname`. If the screen stays on `USB | waiting for login`, resolve the stable `/dev/serial/by-id/` link with `readlink -f`, then check `systemctl status serial-getty@ttyACM0.service`, substituting the resulting device name.
-- **Linux or Raspberry Pi over Wi-Fi.** The host needs an active SSH server. Compare the fingerprint with `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`, or use the corresponding `.pub` file for the key algorithm shown by the client. After login, run `hostname` and `ip -br address`.
-- **Windows over Wi-Fi.** Enable [OpenSSH Server](https://learn.microsoft.com/en-us/windows-server/administration/openssh/openssh_install_firstuse) and confirm that the account can sign in. Use `ssh-keygen -lf C:\ProgramData\ssh\ssh_host_ed25519_key.pub` on the host to compare the fingerprint. Run `hostname` and `ipconfig` in the ADV session. Windows USB serial enumeration alone does not provide a login service.
+Станция создаёт изображение CYD непосредственно из захвата, масштабирует с фильтром Lanczos и кодирует JPEG один раз. Качество автоматически изменяется с учётом размера пакета. ADV передаёт их на CYD по отдельному Wi-Fi. Во время короткого обрыва видео возвращается на ADV. Если CYD восстановит связь за 10 секунд, показ продолжится автоматически. После более долгого отключения снова нажми **Opt**, затем **V**. После перезапуска ADV трансляция по умолчанию выключена. Шторка, SSH, ИК-пульт и другие приложения Launcher остаются на ADV.
 
-## USB Ethernet
+ADV читает домашнюю сеть и адрес ПК из `/cardplay.txt` и `/cp-wifi.txt`. Если карта не читается, выбери Wi-Fi через Opt. Без карты сеть нужно выбрать заново при следующем запуске. Для ИК-пульта нужна карта, каталог загружается при первом входе в этот режим.
 
-Build the experimental `sbc-console-usb-ethernet` target to try a CDC-ECM adapter on an Ethernet network with DHCP. Open the menu with Opt+Del and press 5 for SSH by IPv4 over the adapter. The ADV switches its USB port to host mode and turns off Wi-Fi. Press Q in the menu to return to the OTA launcher and restore the usual USB mode. This build has passed compilation and linking. Adapter enumeration, DHCP, and SSH over the cable still need a hardware test. Other USB Ethernet classes, such as NCM and RNDIS, need their own drivers.
+## Запуск станции на ПК
 
-## rpiB setup
+Текущая сессия запущена через systemd пользователя до выхода из системы. Команда остановки — `systemctl --user stop cardplay-live`. Открытие ярлыка заменит эту сессию и сменит ссылку. Автозапуска при входе нет.
 
-Run `sudo sh tools/setup-rpib.sh` on the Pi at `10.0.12.138`. This registers the ADV for USB login prompts and enables a timer that advertises the Pi's current IPv4 address in the Bluetooth alias `rpiB <IP>`. The script starts the services immediately without rebooting.
+Запускай один экземпляр из меню игр KDE. Ctrl+C в окне Konsole завершает станцию. Не меняй сетевые настройки во время сессии.
 
+- **CardPlay — Rain World** запускает Steam и игру. В браузере по ссылке из Konsole видно окно Rain World. Держи игру развёрнутой, ввод блокируется при потере фокуса.
+- **CardPlay — Рабочий стол и Steam** запускает станцию без запуска игры. В шторке выбери Desktop или Steam Big Picture. KDE попросит на ПК выбрать монитор или окно. Для переключения игр выбирай монитор. После остановки сеанса демонстрации KDE выбери режим ещё раз. В режиме Steam открывается Big Picture. Для игры с произвольными клавишами после её запуска выбери Desktop.
+- **CardPlay — Трансляция экрана на ТВ** дополнительно показывает выбранный в KDE экран или окно по веб-ссылке. Видно всё, что попадает в область захвата, включая уведомления. Ссылка меняется после перезапуска. Нажатие на картинку включает полноэкранный режим. Вариант /mjpeg доступен для браузеров без JavaScript. Для звука нажми Sound off. Это включает системный звук компьютера, в том числе уведомления и другие приложения. Работает в браузерах с Web Audio и потоковым fetch. Браузер нужен на ТВ, приставке или подключённом компьютере.
+
+## Шторка
+
+Нажми Opt или верхнюю кнопку G0 после загрузки. W/S для выбора строки, A/D для режима, Enter для применения, Opt для возврата. В шторке H открывает памятку, Tab сразу открывает ИК-пульт. Цифры 1–9 в шторке открывают избранные пульты. Пока открыта шторка, ввод на ПК отпускается и соединение приостанавливается. Открытие шторки завершает текущий SSH-сеанс. Сохрани работу или используй tmux на удалённом узле.
+
+- Audio включает звук с выхода ПК на динамике Cardputer. 16 кГц, моно. При старте выключен.
+- Wi-Fi сканирует 2,4 ГГц. Звёздочкой отмечены знакомые сети. Enter подключает, Shift+Enter позволяет заменить пароль. Введи пароль и нажми Enter. Для открытой сети оставь поле пустым. Успешные подключения сохраняются в /cp-wifi.txt на microSD. До пяти сетей, с автоматическим перебором после потери связи. Пароли на SD хранятся открытым текстом. Сеть должна обеспечивать доступ к IP станции.
+- Display поворачивает изображение на 180° и запоминает выбор.
+- CYD показывает состояние внешнего дисплея. V или Enter на этой строке переключает вывод. Для закрытия шторки нажми Opt.
+
+## Режимы
+
+| Режим | Управление |
+| --- | --- |
+| Game | Rain World. WASD или ; , . / → стрелки. Прыжок Enter, пробел, J или Z. Бросок апостроф, K или X. Захват P, L, C или Shift. Пауза Q или Del. Tab → пробел, Fn+Enter → Enter |
+| Desktop | Клавиатура ПК, Alt+Tab, Ctrl и Shift. Fn+WASD двигает мышь, Fn+J/K левая и правая кнопки. Fn с ; , . / даёт вверх, влево, вниз, вправо. Fn с обратной кавычкой даёт Esc. Fn+1…0 → F1…F10 |
+| Steam Big Picture | WASD или ; , . / → стрелки, J и Z → Enter, K и X → Esc. Остальные клавиши как в Desktop |
+| SSH terminal | Отдельный текстовый терминал на экране Cardputer. Ctrl+C, Tab и стрелки через Fn. Для выхода используй exit и Opt |
+| TV controller | Управление Rain World без дублирования картинки на Cardputer |
+| IR remote | Автономный ИК-пульт. Пробел → подбор VOL−, Y/N → да/нет, Tab → добавить в избранное, ; → список, Fn+1…9 → переключить |
+| PC media | Управление мультимедиа базового ПК. Пробел пауза, J/K предыдущий и следующий, M без звука, -/= громкость, F полный экран, Q выход |
+
+По умолчанию терминал входит в текущую учётную запись ПК. OpenSSH запускается через локальные каналы ввода-вывода с временными ключами, сетевой порт SSH не открывается. Для другого узла введи ssh user@host в терминале или запусти станцию через CARDPLAY_SSH=user@host ./start.sh --desktop. Проверяй отпечаток нового хоста. Не оставляй устройство без присмотра. Терминал имеет права пользователя ПК.
+
+## Приватность и восстановление
+
+Соединение Cardputer и ПК использует AES-GCM и индивидуальный ключ в src/pair.h и в самой прошивке. Не раздавай бинарник или исходник с ключом. Консоль и клавиатура доступны владельцу этого ключа при работающей станции. HTTP для ТВ не шифруется. Используй доверенную сеть, не открывай порты 9380 и 9382 в интернет. При завершении работы закрой сервер.
+
+Перед v6 сохранены полные образы ADV (`recovery/adv-before6.bin`) и CYD (`recovery/cyd-pre6.bin`). Не публикуй резервные копии, бинарники, `src/pair.h` и `display_key.h`. Сборки на 320×240 лежат в `recovery/adv240.bin` и `recovery/cyd240.bin`. Предыдущие сборки на 320×180 сохранены в `recovery/v6.bin` и `recovery/cyd-v6.bin`. В этой разметке на ADV приложение занимает раздел по адресу 0x660000, на CYD по адресу 0x10000. Перед повторной прошивкой проверь актуальную таблицу разделов.
+
+Для пересборки используй существующий `display_key.h`. Для новой пары после настройки файла SD/cardplay.txt однократно запусти `python3 display_pair.py`. Обе платы должны собираться с одной версией заголовка. Он содержит отдельный пароль соединения ADV с CYD. Для ADV выполни `pio pkg install`, `python3 slim.py`, `pio run`. Скрипт slim.py исключает неиспользуемые дисплеи и датчики движения из локальных библиотек. Размер приложения ADV ограничен 1245184 байтами. Для CYD выполни `pio run -d cyd`.
+
+Проверки на ПК — `python3 test_display.py`, `python3 test_v4.py`, `python3 test_v3.py`, python3 test_ssh.py, python3 test_host.py. Последний тест использует прежний протокол и синтетические кадры. Зависимости терминала в vendor — pyte 0.8.2 и wcwidth 0.9.6.
+
+[Подключение телевизоров, Windows и Linux](TV.md) · [Список ИК-профилей](ir/profiles.txt)
